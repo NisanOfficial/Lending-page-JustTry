@@ -297,7 +297,7 @@ body.modal-open {
   margin-bottom: 8px;
 }
 
-.stat-card.value {
+.stat-card .value {
   font-size: 32px;
   font-weight: 700;
 }
@@ -425,6 +425,15 @@ th {
   color: #22c55e;
 }
 
+.login-box {
+  max-width: 400px;
+  margin: 100px auto;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 40px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 @media (max-width: 1100px) {
  .hero {
     flex-direction: column;
@@ -485,7 +494,6 @@ th {
   <ul class="nav-links">
     <li><a onclick="showPage('home')" class="active">Home</a></li>
     <li><a onclick="showPage('apply')">Apply Loan</a></li>
-    <li><a onclick="showPage('admin')">Admin Panel</a></li>
   </ul>
 
   <button class="btn btn-primary" onclick="openModal('apply')">Apply Now</button>
@@ -625,52 +633,60 @@ th {
   </form>
 </div>
 
-<!-- Admin Panel Page -->
+<!-- Secret Admin Page -->
 <div class="page" id="adminPage">
-  <h1 style="font-size: 48px; margin-bottom: 40px;">Admin Panel</h1>
-
-  <div class="admin-stats">
-    <div class="stat-card">
-      <h3>Total Applications</h3>
-      <div class="value" id="totalApps">0</div>
-    </div>
-
-    <div class="stat-card">
-      <h3>Pending</h3>
-      <div class="value" id="pendingApps">0</div>
-    </div>
-
-    <div class="stat-card">
-      <h3>Approved</h3>
-      <div class="value" id="approvedApps">0</div>
-    </div>
-
-    <div class="stat-card">
-      <h3>Total Disbursed</h3>
-      <div class="value" id="totalDisbursed">৳0</div>
+  <div id="adminLogin">
+    <div class="login-box">
+      <h2 style="margin-bottom: 20px;">Admin Login</h2>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="adminPass" placeholder="Enter secret password">
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="adminLogin()">Login</button>
     </div>
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Name</th>
-          <th>Phone</th>
-          <th>Amount</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="applicationsTable">
-        <tr>
-          <td colspan="6" style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">
-            No applications yet
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div id="adminDashboard" style="display: none;">
+    <h1 style="font-size: 48px; margin-bottom: 40px;">Admin Panel</h1>
+
+    <div class="admin-stats">
+      <div class="stat-card">
+        <h3>Total Applications</h3>
+        <div class="value" id="totalApps">0</div>
+      </div>
+
+      <div class="stat-card">
+        <h3>Pending</h3>
+        <div class="value" id="pendingApps">0</div>
+      </div>
+
+      <div class="stat-card">
+        <h3>Approved</h3>
+        <div class="value" id="approvedApps">0</div>
+      </div>
+
+      <div class="stat-card">
+        <h3>Total Disbursed</h3>
+        <div class="value" id="totalDisbursed">৳0</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="applicationsTable">
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -712,47 +728,32 @@ th {
   </div>
 </div>
 
-<!-- Payment Modal -->
-<div class="modal-overlay" id="paymentModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2>Pay EMI</h2>
-      <button class="modal-close" onclick="closeModal('payment')">×</button>
-    </div>
-
-    <div class="form-group">
-      <label>Amount</label>
-      <input type="text" value="৳8,885" readonly>
-    </div>
-
-    <div class="form-group">
-      <label>Payment Method</label>
-      <select>
-        <option>bKash</option>
-        <option>Nagad</option>
-        <option>Card</option>
-      </select>
-    </div>
-
-    <button class="btn btn-primary" style="width: 100%;" onclick="handlePayment()">
-      Pay Now
-    </button>
-  </div>
-</div>
-
 <script>
-// Local Storage for applications
+// ================== CONFIG ==================
+const TELEGRAM_BOT_TOKEN = 'YOUR_BOT_TOKEN_HERE'; // Replace with your bot token
+const TELEGRAM_CHAT_ID = 'YOUR_CHAT_ID_HERE'; // Replace with your chat ID
+const ADMIN_PASSWORD = 'nisanx2025'; // Change this password
+const SECRET_ADMIN_URL = '/admin'; // Secret URL path
+// ============================================
+
 let applications = JSON.parse(localStorage.getItem('nisanx_applications') || '[]');
+
+// Check if URL has secret admin path
+if (window.location.pathname.includes(SECRET_ADMIN_URL)) {
+  showPage('admin');
+}
 
 // Page Navigation
 function showPage(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
 
-  document.getElementById(page + 'Page').classList.add('active');
-  event.target.classList.add('active');
-
-  if (page === 'admin') loadAdminPanel();
+  if (page === 'admin') {
+    document.getElementById('adminPage').classList.add('active');
+  } else {
+    document.getElementById(page + 'Page').classList.add('active');
+    document.querySelector(`.nav-links a[onclick="showPage('${page}')"]`)?.classList.add('active');
+  }
 }
 
 // Loan Calculator
@@ -791,31 +792,86 @@ function closeModal(type) {
   document.body.classList.remove('modal-open');
 }
 
+// Telegram Bot Send Message
+async function sendTelegramMessage(message) {
+  if (TELEGRAM_BOT_TOKEN === 'YOUR_BOT_TOKEN_HERE') {
+    console.log('Telegram not configured:', message);
+    return;
+  }
+
+  const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+  
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        text: message,
+        parse_mode: 'HTML'
+      })
+    });
+  } catch (error) {
+    console.error('Telegram error:', error);
+  }
+}
+
 // Handle Application Submit
-function handleApply(e) {
+async function handleApply(e) {
   e.preventDefault();
 
+  const form = e.target;
   const app = {
     id: 'L' + Date.now(),
-    name: document.getElementById('appName')?.value || e.target.querySelector('input[type="text"]').value,
-    phone: document.getElementById('appPhone')?.value || e.target.querySelector('input[type="tel"]').value,
-    email: document.getElementById('appEmail')?.value || e.target.querySelector('input[type="email"]').value,
-    amount: document.getElementById('appAmount')?.value || e.target.querySelector('input[type="number"]').value,
+    name: form.querySelector('input[type="text"]').value,
+    phone: form.querySelector('input[type="tel"]').value,
+    email: form.querySelector('input[type="email"]').value,
+    amount: form.querySelector('input[type="number"]').value,
     status: 'pending',
-    date: new Date().toLocaleDateString()
+    date: new Date().toLocaleString('en-BD')
   };
 
   applications.push(app);
   localStorage.setItem('nisanx_applications', JSON.stringify(applications));
 
-  // Simulate SMS/Email
-  alert('Application submitted successfully! 🎉\n\nSMS sent to ' + app.phone + '\nEmail sent to ' + app.email + '\n\nOur team will contact you within 24 hours.');
+  // Send to Telegram
+  const message = `
+🔔 <b>New Loan Application</b>
 
+👤 <b>Name:</b> ${app.name}
+📱 <b>Phone:</b> ${app.phone}
+📧 <b>Email:</b> ${app.email}
+💰 <b>Amount:</b> ৳${parseInt(app.amount).toLocaleString('en-IN')}
+📅 <b>Date:</b> ${app.date}
+🆔 <b>ID:</b> ${app.id}
+
+<a href="${window.location.origin}${SECRET_ADMIN_URL}">Open Admin Panel</a>
+  `;
+
+  await sendTelegramMessage(message);
+
+  alert('Application submitted successfully! 🎉\n\nWe will contact you within 24 hours.');
   closeModal('apply');
-  e.target.reset();
+  form.reset();
+
+  if (document.getElementById('adminDashboard').style.display === 'block') {
+    loadAdminPanel();
+  }
 }
 
-// Admin Panel
+// Admin Login
+function adminLogin() {
+  const pass = document.getElementById('adminPass').value;
+  if (pass === ADMIN_PASSWORD) {
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminDashboard').style.display = 'block';
+    loadAdminPanel();
+  } else {
+    alert('Wrong password!');
+  }
+}
+
+// Load Admin Panel
 function loadAdminPanel() {
   const tbody = document.getElementById('applicationsTable');
 
@@ -836,7 +892,7 @@ function loadAdminPanel() {
           <button class="action-btn btn-approve" onclick="updateStatus('${app.id}', 'approved')">Approve</button>
           <button class="action-btn btn-reject" onclick="updateStatus('${app.id}', 'rejected')">Reject</button>
         ` : app.status === 'approved'? `
-          <button class="action-btn btn-approve" onclick="openModal('payment')">Pay EMI</button>
+          <button class="action-btn btn-approve" onclick="alert('Payment link sent!')">Send Payment</button>
         ` : '-'}
       </td>
     </tr>
@@ -852,22 +908,26 @@ function loadAdminPanel() {
    .toLocaleString('en-IN');
 }
 
-function updateStatus(id, status) {
+async function updateStatus(id, status) {
   const app = applications.find(a => a.id === id);
-  if (app) {
-    app.status = status;
-    localStorage.setItem('nisanx_applications', JSON.stringify(applications));
-    loadAdminPanel();
+  if (!app) return;
 
-    if (status === 'approved') {
-      alert('Application approved! SMS sent to customer.');
-    }
-  }
-}
+  app.status = status;
+  localStorage.setItem('nisanx_applications', JSON.stringify(applications));
+  loadAdminPanel();
 
-function handlePayment() {
-  alert('Payment successful! 🎉\n\nReceipt sent to your email.');
-  closeModal('payment');
+  // Send Telegram notification
+  const message = `
+✅ <b>Application ${status.toUpperCase()}</b>
+
+👤 <b>Name:</b> ${app.name}
+📱 <b>Phone:</b> ${app.phone}
+💰 <b>Amount:</b> ৳${parseInt(app.amount).toLocaleString('en-IN')}
+🆔 <b>ID:</b> ${app.id}
+  `;
+
+  await sendTelegramMessage(message);
+  alert(`Application ${status}! Telegram notification sent.`);
 }
 
 // Initialize
